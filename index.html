@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23091020'/%3E%3Cpath d='M28 9L11 31h19L12 56M50 9L33 31h19L34 56' stroke='%23ffcf53' stroke-width='6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="modulepreload" href="three.js">
-<link rel="stylesheet" href="urban.css?v=51">
+<link rel="stylesheet" href="urban.css?v=52">
 </head><body data-real="yes">
 <canvas id="view" aria-label="Улаанбаатарын төв"></canvas>
 <div id="shade"></div>
@@ -28,8 +28,8 @@
  <div id="speedo"><span id="money"></span><div><b id="speed">0</b> <small>КМ/Ц</small></div><div id="meter"><i></i></div><div id="gear"></div></div>
  <div id="guide" hidden><span></span></div>
  <div id="message" role="status" hidden></div>
- <div id="help"><kbd>M</kbd> Чиглэл <kbd>P</kbd> Зураг <kbd>WASD</kbd> Жолоо <kbd>Space</kbd> Тоормос</div>
- <div id="pad"><button id="run" data-k="ShiftLeft" hidden>Гүйх</button>
+ <div id="help"><kbd>M</kbd> Чиглэл <kbd>WASD</kbd> Жолоо <kbd>S</kbd> Тоормос <kbd>Space</kbd> Гар тоормос · Drift</div>
+ <div id="pad"><button id="run" data-k="ShiftLeft" hidden>Гүйх</button><button id="hb" data-k="Space" aria-label="Гар тоормос">Тоормос</button>
   <div><button data-k="KeyA" aria-label="Зүүн эргэх"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button><button data-k="KeyD" aria-label="Баруун эргэх"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button></div>
   <div><button data-k="KeyS" aria-label="Тоормос болон ухрах"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button><button data-k="KeyW" aria-label="Хааз"><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button></div>
  </div>
@@ -59,7 +59,7 @@
 <div id="loading"><h2>УБ <em>04:00</em></h2><p>Хотыг ачаалж байна…</p><a href="night.html?v=5">Шөнийн хот</a> · <a href="classic.html">2D хувилбар</a></div>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="credits.html" target="_blank" rel="noopener">Эх сурвалж</a></footer>
 <script type="module">
-import('./urban.js?v=51').catch(error=>{
+import('./urban.js?v=52').catch(error=>{
  console.error(error);
  document.querySelector('#loading').hidden=false;
  document.querySelector('#loading p').textContent='3D орчныг ачаалж чадсангүй. WebGL 2 дэмждэг браузераар орно уу.';

@@ -54,3 +54,8 @@ footer a:hover{text-decoration:underline}
  nav{gap:4px}
  #actions button{min-height:30px;font-size:12px}
 }
+
+#meter i{transition:background .15s}
+#meter.red i{background:#ff4d4d}
+#pad #hb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;width:70px;height:48px;border-radius:16px;background:#7a2430d0}
+#pad #hb.active{background:#ff5a5a}

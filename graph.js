@@ -1,3 +1,4 @@
+import {power,steer} from './physics.js?v=1';
 export const clamp=(x,l,r)=>Math.max(l,Math.min(r,x));
 export const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const delta=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -95,20 +96,14 @@ export function path(from,to){
  for(let i=to;i!==-1;i=prev[i])route.push(i);
  return route.reverse()
 }
-export function drive(c,keys,dt,top){
- const throttle=keys.has('KeyW'),reverse=keys.has('KeyS'),brake=keys.has('Space');
- const steering=+keys.has('KeyD')-keys.has('KeyA'),n=near(c.x,c.z,false,true);
- c.turn+=(steering-c.turn)*(1-Math.exp(-dt*12));
- c.braking=brake||reverse&&c.v>0||throttle&&c.v<0;
- const force=throttle?top*.32:reverse?-7:0;
- if(!force||brake||c.braking)c.v=Math.sign(c.v)*Math.max(0,Math.abs(c.v)-dt*(brake?28:c.braking?22:2+.084*Math.abs(c.v)));
- else c.v=clamp(c.v+dt*force,-10,top);
- if(Math.abs(c.turn)>.47&&c.v>14)c.v-=dt*35;
- const v=Math.abs(c.v);
- c.a+=c.turn*dt*Math.sign(c.v)*Math.min(1,v*.23)*(brake?2.7:2.05-.015*v);
- if(n&&!steering&&v>1){
+export function drive(c,keys,dt,profile){
+ const n=near(c.x,c.z,false,true);
+ power(c,keys,dt,profile);
+ const steering=steer(c,keys,dt,profile),v=Math.abs(c.v);
+ // Gentle lane keeping so a released key settles onto the street direction.
+ if(n&&!steering&&v>1&&!c.slip){
   let e=delta(n.yaw-c.a);if(Math.abs(e)>Math.PI/2)e=delta(e+Math.PI);
-  if(Math.abs(e)<.32)c.a+=e*(1-Math.exp(-5.8*dt))
+  if(Math.abs(e)<.32)c.a+=e*(1-Math.exp(-4.2*dt))
  }
  const x=c.x+Math.sin(c.a)*c.v*dt,z=c.z-Math.cos(c.a)*c.v*dt;
  const next=near(x,z,false,true);
@@ -118,6 +113,6 @@ export function drive(c,keys,dt,top){
  if(Math.abs(dot)>.48&&next.q>.01&&next.q<next.s.length-.01){
   c.a=next.yaw+(dot<0?Math.PI:0);
   c.x=next.x+(x-next.x)*(next.s.w-.84)/next.d;c.z=next.z+(z-next.z)*(next.s.w-.84)/next.d;
-  c.turn=0;c.v*=.75
- }else c.v*=-.13
+  c.hit=Math.abs(c.v)*.25;c.turn=0;c.slip*=.3;c.v*=.75
+ }else{c.hit=Math.abs(c.v);c.slip=0;c.v*=-.13}
 }

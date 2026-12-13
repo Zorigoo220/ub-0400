@@ -7,8 +7,9 @@ import {fitFace,character,passersBy,exitPoint,stride} from './citizens.js';
 import {player} from './cars.js?v=5';
 import {prepareMap,paintMap,routeFrom,mapAt,places} from './gps.js';
 import {initTraffic,traffic,fleet} from './traffic.js';
+import {profiles} from './physics.js?v=1';
 const $=id=>document.getElementById(id),keys=new Set();
-const specs=[['UB • GT','Спорт купе',52],['Prius 30','Хотын хэтчбек',34],['Mark II','Спорт седан',45],['Land Cruiser 300','Жийп',31]];
+const specs=[['UB • GT','Спорт купе',52,3.8],['Prius 30','Хотын хэтчбек',34,9.4],['Mark II','Спорт седан',45,5.7],['Land Cruiser 300','Жийп',40,7.3]];
 const paints=['#c71d25','#ecede9','#243042','#197a9c','#ed951b','#127961','#8562c8'];
 const skies=['Өдөр','Нар мандах үе','Цастай шөнө'];
 const cameras=['Арын камер','Өндөр камер','Урд камер'];
@@ -21,6 +22,7 @@ const closest=p=>[...places()].sort((a,b)=>separation(p,a)-separation(p,b));
 let type=0,paint=0,mode='menu',walker=null,job=null,car,models,style=0,cash=35000,trips=0,visited=[];
 let yaw=0,drag,orbit=0,tilt=0,orbitWait=0,styleFoot=0,t=0,notice=0,help=0,quality=1,prev=0,frames=0,slow=0;
 let target=null,nav=null,saveTime=0,saved,routeTime=0,contact=0,tip='',first=true;
+const susp={p:0,pv:0,r:0,rv:0};let fovExtra=0,camLag=0,shake=0;
 const storage='ub5.central';
 function readSave(){
  try{
@@ -64,7 +66,7 @@ function setPaint(n){
 function choose(n){
  type=(n+models.length)%models.length;
  models.forEach((m,i)=>m.visible=i===type);
- $('model').textContent=specs[type][0];$('spec').textContent=specs[type][1]+'  /  '+Math.round(3.6*specs[type][2])+' км/ц';
+ $('model').textContent=specs[type][0];$('spec').textContent=specs[type][1]+'  /  '+Math.round(3.6*specs[type][2])+' км/ц  ·  0–100: '+specs[type][3]+' с';
  setPaint(paint)
 }
 function position(n,a=n.yaw,side=0){
@@ -188,12 +190,33 @@ function beep(freq,duration=.15){
  osc.frequency.value=freq;gain.gain.value=.075;gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
  osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration)
 }
+function thud(level){
+ if(!sound.enabled)return;
+ const ctx=sound.ctx,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+ src.buffer=sound.noise;f.type='lowpass';f.frequency.value=260;
+ g.gain.value=Math.min(.5,.08+level*.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.45);
+ src.connect(f);f.connect(g);g.connect(ctx.destination);src.start();src.stop(ctx.currentTime+.5)
+}
+// Engine: harmonics at the firing frequency through a throttle-opened filter,
+// plus tyre squeal and wind built from filtered noise.
 $('audio').onclick=()=>{
  if(!sound.ctx){
   if(!window.AudioContext)return say('Браузер дуу дэмжихгүй байна.');
-  let ctx=sound.ctx=new AudioContext(),osc=sound.motor=ctx.createOscillator(),v=sound.gain=ctx.createGain();
-  v.gain.value=0;osc.type='triangle';osc.connect(v);v.connect(ctx.destination);osc.start();
-  let sub=ctx.createOscillator();sub.type='sine';sub.frequency.value=40;sub.connect(v);sub.start();sound.sub=sub
+  const ctx=sound.ctx=new AudioContext(),master=sound.gain=ctx.createGain();
+  master.gain.value=0;master.connect(ctx.destination);
+  const tone=sound.tone=ctx.createBiquadFilter();tone.type='lowpass';tone.Q.value=4;tone.connect(master);
+  sound.osc=[['sawtooth',1,.55],['sawtooth',.5,.7],['square',2,.12],['triangle',.25,.6]].map(([type,mul,level])=>{
+   const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;g.gain.value=level;o.connect(g);g.connect(tone);o.start();return [o,mul]
+  });
+  const n=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=n.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  sound.noise=n;
+  const bed=(type,freq,q)=>{
+   const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+   src.buffer=n;src.loop=true;f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.value=0;
+   src.connect(f);f.connect(g);g.connect(ctx.destination);src.start();return g
+  };
+  sound.tyre=bed('bandpass',1150,6);sound.wind=bed('lowpass',420,.7)
  }
  sound.ctx.resume();sound.enabled=!sound.enabled;
  $('waves').setAttribute('d',sound.enabled?'M16 8q4 4 0 8m3-11q7 7 0 14':'M16 9l6 6m0-6-6 6');
@@ -201,10 +224,14 @@ $('audio').onclick=()=>{
 };
 function audio(){
  if(!sound.gain)return;
- const now=sound.ctx.currentTime,v=Math.abs(car.v),load=keys.has('KeyW');
- sound.motor.frequency.setTargetAtTime(53+v*2.4+(v%10)*6+(load?9:0),now,.085);
- sound.sub.frequency.setTargetAtTime(38+v*1.3,now,.11);
- sound.gain.gain.setTargetAtTime(sound.enabled&&!walker&&mode==='play'?.026+v*.0012:0,now,.07)
+ const now=sound.ctx.currentTime,v=Math.abs(car.v),p=profiles[type],rpm=car.rpm||p.idle;
+ const on=sound.enabled&&!walker&&mode==='play',fire=rpm/60*p.cyl/2,load=car.throttle||0;
+ for(const [o,mul] of sound.osc)o.frequency.setTargetAtTime(fire*mul,now,.03);
+ sound.tone.frequency.setTargetAtTime(240+load*1500+rpm/p.redline*1100,now,.05);
+ const dip=car.shiftT>0?.45:1;
+ sound.gain.gain.setTargetAtTime(on?(.022+load*.03+rpm/p.redline*.018)*dip:0,now,.04);
+ sound.tyre.gain.setTargetAtTime(on&&v>4?(car.skid||0)*.09:0,now,.06);
+ sound.wind.gain.setTargetAtTime(on?Math.min(.07,(v/45)**2*.07):0,now,.2)
 }
 $('snap').onclick=()=>{
  render(0);
@@ -275,9 +302,10 @@ function hud(){
  label('goal',target?target.label:street);
  label('distance',tip||(nav?distance(nav.meters)+'  •  '+(job&&!job.aboard?'Зорчигч':'Зам дагуу'):skies[climate]+'  •  '+visited.length+'/11 газар'));
  label('location',place.label);
- label('speed',String(s));label('gear',walker?'Машин · '+distance(separation(p,car)):(car.v<-.01?'R':s?'D':'P')+'  /  '+specs[type][0].toUpperCase());
- label('money',format(cash));$('meter').firstElementChild.style.width=(Math.abs(car.v)/specs[type][2]*100)+'%';
- $('run').hidden=!walker;$('job').hidden=!!walker;
+ label('speed',String(s));const pr=profiles[type],gear=car.v<-.01?'R':!s&&!keys.has('KeyW')?'P':pr.gears?String(car.gear||1):'D';
+ label('gear',walker?'Машин · '+distance(separation(p,car)):gear+'  /  '+specs[type][0].toUpperCase());
+ label('money',format(cash));const rev=clamp((car.rpm||0)/pr.redline,0,1);$('meter').firstElementChild.style.width=(rev*100)+'%';$('meter').classList.toggle('red',rev>.9);
+ $('run').hidden=!walker;$('hb').hidden=!!walker;$('job').hidden=!!walker;
  $('leave').lastElementChild.textContent=walker?'Суух':'Буух';$('job').lastElementChild.textContent=job?'Цуцлах':'Такси';
  $('hud').classList.toggle('foot',!!walker);
  $('help').hidden=help<=0||!!walker;$('message').hidden=notice<=0;
@@ -296,13 +324,14 @@ function tick(dt){
   let step=Math.min(1/90,left);left-=step;
   if(walker)stride(walker,car,keys,step);
   else{
-   const x=car.x,z=car.z;drive(car,keys,step,specs[type][2]);
+   const x=car.x,z=car.z;drive(car,keys,step,profiles[type]);
    for(const b of fleet){
     if(!b.g.visible||Math.abs(b.x-car.x)>5||Math.abs(b.z-car.z)>5)continue;
     let u=b.x-car.x,v=b.z-car.z,s=Math.sin(car.a),c=Math.cos(car.a);
     if(Math.abs(u*s-v*c)<4.28&&Math.abs(u*c+v*s)<1.95&&u*u+v*v<(b.x-x)**2+(b.z-z)**2){
      car.x=x;car.z=z;
-     if(contact<=0&&Math.abs(car.v)>5){beep(94,.21);contact=1}
+     if(contact<=0&&Math.abs(car.v)>5){beep(94,.21);contact=1;car.hit=Math.abs(car.v)}
+     car.slip=0;
      if(Math.abs(car.v)>3)car.v*=-.24;
      else {car.v=0;if(Math.abs(car.turn)>.2)car.a+=step*car.turn*(keys.has('KeyS')?-1:1)}
      break
@@ -310,6 +339,7 @@ function tick(dt){
    }
   }
  }
+ if(!walker&&car.hit>5)thud(car.hit);
  yaw+=delta(p.a-yaw)*(1-Math.exp(-dt*(walker?23:9)));
  if(!drag&&(orbitWait-=dt)<=0){orbit*=Math.exp(-dt*4);tilt*=Math.exp(-dt*4)}
  arrived(dt);collect();if(saveTime<=0){saveTime=5;save()}
@@ -329,14 +359,19 @@ function render(dt){
  if(first){traffic(p,car,t,0,true);first=false}
  if(showroom)for(let b of fleet)b.g.visible=Number.isFinite(b.x)&&separation(b,car)>10;
  g.position.set(car.x,0,car.z);g.rotation.order='YXZ';
- g.rotation.y=-car.a;g.rotation.z=clamp(car.v*car.turn*.0019,-.045,.045);
- g.rotation.x+=((car.braking&&car.v>1?.024:keys.has('KeyW')&&car.v>1?-.013:0)-g.rotation.x)*(1-Math.exp(-dt*9));
+ // Spring-damped body: squats under power, dives under braking, leans in corners.
+ const sdt=Math.min(dt,1/30),speed=Math.abs(car.v);
+ const pitchTo=showroom?0:clamp(-(car.ax||0)*.0032,-.05,.055),rollTo=showroom?0:clamp((car.ay||0)*.0036,-.065,.065);
+ susp.pv+=(95*(pitchTo-susp.p)-10*susp.pv)*sdt;susp.p+=susp.pv*sdt;
+ susp.rv+=(80*(rollTo-susp.r)-9*susp.rv)*sdt;susp.r+=susp.rv*sdt;
+ g.rotation.y=-(car.a+(car.slip||0)*Math.sign(car.v||1));g.rotation.z=susp.r;g.rotation.x=susp.p;
+ g.position.y=Math.abs(susp.p)*.4+(speed>3&&!showroom?Math.sin(t*23+car.x)*.004*Math.min(1,speed/20):0);
  g.visible=style!==2||showroom||!!walker||mode==='photo';
  g.userData.taxi.visible=!!job;
  for(let f of g.userData.flares)f.material.opacity=car.braking?.99:climate===2?.7:.38;
  for(let w of g.userData.wheels){
   w.rotation.order='YXZ';w.rotation.x-=dt*car.v/.373;
-  if(w.position.z<0)w.rotation.y=-car.turn*.38
+  if(w.position.z<0)w.rotation.y=-car.turn*.6/(1+speed*.045)+(car.slip||0)*.8
  }
  character(walker,dt,t);passersBy(x,z,t,job&&!job.aboard?job.rider:null);
  marker.visible=!!target&&mode!=='photo';
@@ -353,10 +388,20 @@ function render(dt){
  }else if(!walker&&style===2){
   a=car.a;d=-1.6;h=[1.12,1.33,1.26,1.72][type];lead=14;look=.82
  }
+ // Chase camera: pulls back and widens with speed, lags under acceleration, shakes on impact.
+ const chase=!showroom&&mode!=='photo'&&!walker&&style!==2;
+ if(car.hit){shake=Math.max(shake,Math.min(.35,car.hit*.025));car.hit=0}
+ shake*=Math.exp(-sdt*5);
+ camLag+=((chase?clamp((car.ax||0)*.07,-.55,.8):0)-camLag)*(1-Math.exp(-sdt*3));
+ fovExtra+=((chase?clamp((speed-8)*.3,0,14):0)-fovExtra)*(1-Math.exp(-sdt*2.5));
+ if(chase){d+=speed*.04+camLag;h+=-speed*.008;lead+=speed*.15}
  if(!showroom){h=Math.max(.36,h+Math.sin(tilt)*d);d*=Math.cos(tilt)}
  if(d>0&&!showroom)for(let q=.44;q<=d;q+=.42)if(indoors(x-q*Math.sin(a),z+q*Math.cos(a))){d=q-.33;break}
- camera.position.set(x-d*Math.sin(a),h,z+d*Math.cos(a));
+ const jitter=chase?shake+clamp((speed-24)*.0012,0,.025):0;
+ camera.position.set(x-d*Math.sin(a)+(Math.random()-.5)*jitter,h+(Math.random()-.5)*jitter,z+d*Math.cos(a)+(Math.random()-.5)*jitter);
  camera.lookAt(x+lead*Math.sin(a),look,z-lead*Math.cos(a));
+ const fov=(innerWidth/innerHeight<.85?69:56)+fovExtra;
+ if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
  if(showroom&&!portrait)camera.rotateY(Math.atan(.182*camera.aspect));
  draw(car,dt)
 }
