@@ -109,3 +109,59 @@ kbd{display:inline-block;font:bold 13px Arial;padding:2px 6px;border:1px solid #
 #pad button:last-child[data-k=KeyW].active{background:#ffef99}
 @media(max-width:480px){#mini{width:88px}#radar{bottom:89px}#speedo{bottom:91px}}
 @media(max-height:420px){.mission{max-width:52vw}.mission strong{font-size:15px}#speedo{bottom:75px}#guide{height:30px;width:30px}}
+#garage{margin:clamp(18px,4.2vh,52px) 0 12px}
+#paints{display:flex;justify-content:center;gap:10px;padding:3px 0 5px}
+#paints button{min-width:0;min-height:0;width:29px;height:29px;border:3px solid #091426;box-shadow:0 0 0 1px #b9c9e444;border-radius:50%}
+#paints .picked{box-shadow:0 0 0 2px #fff}
+#continue{width:100%;min-height:43px;font-size:16px;color:var(--mint);margin:5px 0}
+#actions{position:absolute;right:var(--edge);top:calc(max(var(--edge),env(safe-area-inset-top)) + 54px);display:flex;gap:6px}
+#actions button{display:flex;align-items:center;justify-content:center;gap:8px;background:#08132ac7;min-height:38px;padding:6px 13px;font-size:15px;backdrop-filter:blur(5px)}
+#actions button:hover{background:#233753}
+#actions kbd{margin:0;color:var(--gold)}
+#actions #job{color:var(--gold)}
+#hud.foot #speedo>div:not(#gear){display:none}
+#hud.foot #gear{padding:7px 0;color:var(--mint);font-size:14px}
+#hud.foot #gear,#money{text-shadow:0 2px 4px #000,0 0 10px #000}
+#pad #run{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;width:57px;min-width:32px;height:48px;border-radius:16px;background:#185f70ce}
+#pad #run.active{background:#168880}
+#view{touch-action:none}
+#guide{border-color:#fff7}
+#help{bottom:2%;font-size:13px}
+#message{bottom:17%}
+#legend{text-align:center}
+@media(pointer:coarse),(max-width:900px){
+ #actions kbd{display:none}
+ #actions button{padding:5px 11px}
+ #message{bottom:29%;font-size:14px}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #actions{right:10px;top:calc(max(var(--edge),env(safe-area-inset-top)) + 90px);flex-direction:column;gap:4px}
+ #actions button{font-size:13px;min-height:35px;padding:6px}
+ #garage{margin:auto 0 7px}
+ #continue{min-height:37px;margin:2px 0}
+ #message{width:max-content;max-width:90vw;bottom:28%}
+ #paints button{width:24px;height:24px}
+ #hud.foot #gear{font-size:12px}
+}
+@media(max-height:580px){
+ #garage{margin:6px 0}
+ #paints{padding:1px 0}
+ #paints button{width:22px;height:22px}
+ #continue{min-height:33px;margin:1px 0}
+ #actions{top:60px}
+ #actions button{min-height:34px}
+ #message{max-width:52vw;white-space:normal;bottom:7%;text-align:center}
+ #panel{padding:10px}
+}
+@media(max-width:360px){#pad button{width:45px;height:48px}#pad div{gap:4px}}
+#photo{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;flex-direction:column;padding:26px 10px}
+#photo .tag{background:#040f21b8;padding:9px 12px;border-radius:8px;text-align:center}
+#photo button{padding:9px 16px;margin:5px;pointer-events:auto}
+#photo button:not(.primary){background:#0b1629df}
+@media(max-height:380px){main section{padding-bottom:8px}#panel section{margin:auto}}
+#hud.foot #speedo{width:max-content;max-width:45vw}
+@media(max-width:680px) and (orientation:portrait){
+ #message{bottom:auto;top:23%;font-size:13px;text-align:center;padding:8px 10px}
+ #guide{width:33px;height:33px}
+}
+@media(max-height:420px){#hud.foot #gear{font-size:11px}#help{display:none}}

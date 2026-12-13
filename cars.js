@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {scene, glow, texture, pi} from './city.js';
+import {scene, glow, texture, pi} from './city.js?v=4';
 const environment=texture(1024,256,g=>{
  const grad=g.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#364483');grad.addColorStop(.38,'#918ab7');grad.addColorStop(.53,'#211c38');grad.addColorStop(1,'#171222');g.fillStyle=grad;g.fillRect(0,0,1024,256);
@@ -28,15 +28,23 @@ export function box(group,m,x,y,z,w,h,l){
 // A sequence of bevelled horizontal body sections, from the sill to the roof.
 function shell(g,m,rings){
  const pts=[];
- function rim([y,x,f,r,b=.15]){
-  return [[-x+b,y,f],[x-b,y,f],[x,y,f+b],[x,y,r-b],[x-b,y,r],[-x+b,y,r],[-x,y,r-b],[-x,y,f+b]]
+ function rim([y,x,f,r,b=.19]){
+  let pts=[];
+  for(let k=0;k<4;k++){
+   const u=k<2?x-b:b-x,v=k===0||k===3?f+b:r-b;
+   for(let i=0;i<=5;i++){
+    const a=(k-1+i/5)*pi/2;
+    pts.push([u+b*Math.cos(a),y,v+b*Math.sin(a)])
+   }
+  }
+  return pts
  }
  for(let i=1;i<rings.length;i++){
   let a=rim(rings[i-1]),b=rim(rings[i]);
-  for(let j=0;j<8;j++){let k=(j+1)%8;pts.push(...a[j],...b[j],...b[k],...a[j],...b[k],...a[k])}
+  for(let j=0;j<a.length;j++){let k=(j+1)%a.length;pts.push(...a[j],...b[j],...b[k],...a[j],...b[k],...a[k])}
  }
  const top=rim(rings.at(-1));
- for(let i=1;i<7;i++)pts.push(...top[0],...top[i+1],...top[i]);
+ for(let i=1;i<top.length-1;i++)pts.push(...top[0],...top[i+1],...top[i]);
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.computeVertexNormals();put(g,geo,m,0,0,0)
 }
 function bar(g,m,a,b,w,h=w){
@@ -47,12 +55,12 @@ export function player(type){
  const g=new T.Group(),wheels=[],flares=[];
  const suv=type===2,sedan=type===1,body=mat([0x69bcd5,0xd33946,0xeae4d8][type],65);
  const W=suv?1.02:.94,H=suv?1.21:sedan?.91:1.02,R=suv?1.93:sedan?1.4:1.57,B=suv?2.26:sedan?1.72:2.2,L=suv?2.44:2.27;
- const glass=mat(0x101e36,86); glass.envMap=body.envMap=environment; glass.reflectivity=.47;body.reflectivity=.145;glass.combine=body.combine=T.MixOperation;
+ const glass=mat(0x101e36,86); glass.envMap=body.envMap=environment; glass.reflectivity=.47;body.reflectivity=.21;glass.combine=body.combine=T.MixOperation;
  shell(g,black,[[.15,W-.14,-L+.09,L-.08],[.31,W-.02,-L,L]]);
- shell(g,body,[[.29,W-.02,-L,L],[H*.73,W,-L-.02,L+.01],[H-.04,W-.055,-L+.08,L-.04],[H,W-.085,-L+.33,L-.14]]);
+ shell(g,body,[[.29,W-.04,-L+.08,L-.04],[.38,W-.014,-L,L],[H*.7,W,-L-.02,L+.01],[H*.78,W-.01,-L+.008,L],[H-.075,W-.04,-L+.05,L-.026],[H-.022,W-.065,-L+.18,L-.063],[H,W-.085,-L+.33,L-.14]]);
  shell(g,glass,[[H,W-.08,-1.34,L-.16],[H+.035,W-.08,-1.25,B],[R-.055,W-.213,-.51,sedan?.92:suv?1.97:1.02]]);
  const back=sedan?.92:suv?1.97:1.02;
- shell(g,body,[[R-.055,W-.21,-.52,back],[R+.018,W-.25,-.44,back-.07]]);
+ shell(g,body,[[R-.055,W-.21,-.52,back],[R,W-.236,-.485,back-.03],[R+.028,W-.293,-.41,back-.125],[R+.043,W-.46,-.32,back-.2]]);
  for(let s of [-1,1]){
   const a=s*(W-.084),b=s*(W-.197);
   bar(g,body,[a,H,-1.28],[b,R-.025,-.48],.064);
@@ -65,17 +73,26 @@ export function player(type){
   if(suv)box(g,dark,s*.65,R+.07,.72,.055,.08,2.19);
   for(let z of [1.04,-.12])box(g,silver,s*(W-.025),H-.133,z,.05,.035,.2);
   for(let z of [-1.46,1.47]){
+   const lip=put(g,new T.TorusGeometry(suv?.434:.376,.034,7,32,pi),suv?black:body,s*(W+.001),suv?.41:.354,z);
+   lip.rotation.y=pi/2;
    const wheel=new T.Group();g.add(wheel);wheels.push(wheel);
    wheel.position.set(s*(W-.079),suv?.408:.352,z);
    if(suv)wheel.scale.set(1,1.16,1.16);
    put(wheel,tire,rubber,0,0,0).rotation.z=pi/2;
    put(wheel,hub,dark,0,0,0).rotation.z=pi/2;
-   for(let j=0;j<6;j++)box(wheel,silver,s*.13,0,0,.018,.44,.028).rotation.x=j*pi/6
+   put(wheel,new T.TorusGeometry(.232,.014,6,32),silver,s*.129,0,0).rotation.y=pi/2;
+   put(wheel,new T.CylinderGeometry(.067,.067,.284,12),silver,0,0,0).rotation.z=pi/2;
+   for(let j=0;j<5;j++)box(wheel,silver,s*.13,0,0,.018,.44,.034).rotation.x=j*pi/5
   }
   // Front light clusters, turn signals and LED strips
   box(g,white,s*.647,H-.208,-L+.005,.383,.102,.064);
-  box(g,red,s*.656,H-.14,L-.014,.47,.183,.057);
-  box(g,led,s*.656,H-.13,L+.019,.414,.032,.01);
+  box(g,black,s*.656,H-.14,L-.014,.49,.2,.065);
+  box(g,red,s*.656,H-.14,L+.018,.46,.134,.02);
+  box(g,led,s*.656,H-.1,L+.034,.414,.022,.012);
+  box(g,red,s*(W-.04),H-.175,L-.28,.03,.10,.34);
+  bar(g,black,[s*(W-.006),.35,.27],[s*(W-.045),H-.055,.22],.012);
+  bar(g,silver,[s*(W-.005),.4,-1],[s*(W-.005),.4,1],.011);
+  box(g,led,s*.656,H-.169,L+.034,.414,.032,.01);
   box(g,red,s*.856,H-.194,L-.028,.079,.267,.056);
   box(g,red,s*.702,.373,L+.01,.222,.026,.032);
   if(!sedan)box(g,red,s*.829,H-.014,L-.051,.09,.215,.055);
@@ -94,14 +111,28 @@ export function player(type){
  box(g,black,0,.348,L+.001,1.01,.067,.045);
  box(g,black,0,.53,-L-.018,1.05,.334,.04);
  box(g,red,0,R-.063,back+.014,.49,.03,.041);
- g.userData={wheels,flares};scene.add(g);return g
+ for(let k=0;k<4;k++)box(g,silver,0,.424+k*.068,-L-.042,1.03,.014,.015);
+ for(let k=0;k<5;k++)box(g,black,(k-2)*.166,.217,L-.045,.029,.095,.214);
+ if(!sedan)bar(g,black,[-.07,H+.063,B],[.47,H+.072,B-.009],.027);
+ const taxi=new T.Group();g.add(taxi);taxi.visible=false;
+ box(taxi,flat(0xffc547),0,R+.153,.13,.72,.223,.238);
+ const sign=new T.MeshBasicMaterial({map:texture(256,78,g=>{g.fillStyle='#ffce44';g.fillRect(0,0,256,78);g.fillStyle='#080918';g.textAlign='center';g.font='bold 66px Arial';g.fillText('TAXI',128,65)})});
+ put(taxi,new T.PlaneGeometry(.708,.214),sign,0,R+.154,.252);
+ put(taxi,new T.PlaneGeometry(.708,.214),sign,0,R+.154,.008).rotation.y=pi;
+ g.userData={wheels,flares,body,taxi};scene.add(g);return g
 }
 export function other(color,cop=false){
  const g=new T.Group(),paint=mat(color);scene.add(g);
- box(g,black,0,.31,0,1.86,.55,4.02);
+ shell(g,black,[[.13,.85,-2.1,2.1],[.39,.94,-2.12,2.12]]);
+ for(let x of [-.876,.876])for(let z of [-1.32,1.34]){
+  put(g,tire,rubber,x,.34,z).rotation.z=pi/2;
+  put(g,hub,silver,x,.34,z).rotation.z=pi/2
+ }
  box(g,paint,0,.664,0,1.889,.56,4.35);
- box(g,dark,0,1.117,.19,1.57,.49,2.64);
- box(g,paint,0,1.394,.19,1.599,.09,2.6);
+ shell(g,dark,[[.926,.87,-1.37,1.73],[1.37,.78,-.86,1.31]]);
+ box(g,black,0,.581,2.19,.62,.167,.018);
+ box(g,white,0,.581,2.204,.57,.132,.01);
+ box(g,paint,0,1.394,.22,1.556,.09,2.15);
  for(let s of [-1,1]){
   box(g,white,s*.65,.7,-2.19,.481,.155,.041);
   box(g,red,s*.65,.714,2.19,.448,.13,.043)

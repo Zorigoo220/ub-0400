@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {D} from './drive.js'; export const pi=Math.PI;
+import {D} from './drive.js?v=4'; export const pi=Math.PI;
 export const scene=new T.Scene(), camera=new T.PerspectiveCamera(58,1,.12,640);
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true,alpha:false,powerPreference:'high-performance'});
 const V=T.Vector3;
@@ -123,19 +123,131 @@ function tower(x,z,w,d,h,style){
  block(x,h+.5,z,w*.48,2,d*.52,0x42516b);
  if(h>33){block(x,h+1,z,.19,6,.19,0x62718b);block(x,h+7,z,.38,.38,.38,0xff324a);lights.push([x,h+7,z,0xff3052])}
 }
+// Civic buildings are composed in local metres, with the street along z=104.
+function flag(x,y,z){
+ block(x,y,z,.13,7,.13,0xe5c398);
+ for(let k=0;k<3;k++)block(x+.75+k*1.5,y+4.3,z,1.51,2.5,.11,k===1?0x3294fc:0xf12946);
+ block(x+.75,y+4.8,z+.065,.43,1.46,.035,0xffda4d)
+}
+function clock(x,y,z,i,j){
+ const face=new T.Mesh(new T.CircleGeometry(2.15,48),new T.MeshBasicMaterial({map:texture(256,256,g=>{
+  g.fillStyle='#ffedbf';g.fillRect(0,0,256,256);g.translate(128,128);g.fillStyle='#211c23';
+  for(let t=0;t<12;t++){g.fillRect(-4,-112,8,21);g.rotate(pi/6)}
+  g.fillRect(-4,-88,8,93);g.rotate(2*pi/3);g.fillRect(-7,-61,14,67)
+ })}));
+ face.position.set(i*D+x,y,j*D+z);scene.add(face);
+ lights.push([x,y,z+.12,0xffde89])
+}
+function station(){
+ for(let x of [26,52,78])tower(x,27,22,24,16+x%13,7);
+ block(52,.3,71,78,11,18,0xc58a70);
+ for(let i=0;i<26;i++){
+  const x=16+i*2.9;
+  for(let k=0;k<2;k++){
+   block(x,1.3+k*5,80,1.95,3.2,.36,0x392e41);
+   block(x,1.47+k*5,80.22,1.6,2.83,.1,i%5?0xffbe71:0x947051);
+   block(x,1.47+k*5,80.3,.09,2.83,.14,0x613e34)
+  }
+ }
+ for(let x of [19,52,85]){
+  block(x,.3,73,13,15,20,0xd4aa86);block(x,14.5,73,14,1,21,0xf8dcbe);
+  block(x,1,83,8.1,7,.35,0x3f3943);
+  for(let k=-2;k<=2;k++)ring(x+k*2.4,.32,84,.42,.34,9,0xffefd3);
+  block(x,9.2,83,13,.7,4,0xf9debe);
+  for(let u of [-3.5,0,3.5])block(x+u,10.35,83,2.3,3.3,.2,0xffcf82)
+ }
+ block(52,13,73,9,9,13,0xd9a675);block(52,22,73,10,1,14,0xffcf95);
+ block(52,23,73,8,1,11,0x507579);ring(52,24,73,4,0,5,0x558484,8);
+ flag(52,28.7,73);clock(52,18.7,79.61,1,2);
+ block(52,10.1,83.8,15,3.85,.56,0xffffff,25);
+ block(52,11.5,71,79,.54,19,0x83b2ad);
+ for(let x=17;x<=88;x+=7){block(x,.28,87,.1,4,.1,0x20334a);block(x,4.25,87,.45,.42,.45,0xffd396);lights.push([x,4.45,87,0xffbe61])}
+}
+function square(){
+ block(52,.27,52,83,.02,83,0x748098);
+ for(let t=14;t<94;t+=6){block(t,.289,66,.06,.005,51,0xacb2c0);block(52,.289,t,80,.005,.06,0xacb2c0)}
+ block(52,.29,24,77,16,22,0xc8c6b8);
+ for(let x=16;x<90;x+=2.65){
+  for(let y=2;y<15;y+=4)block(x,y,35,1.7,2.5,.24,0xf4b462);
+  ring(x,.3,36.2,.45,.33,15.5,0xdadcde)
+ }
+ block(52,16,25,78,.7,24,0xffddae);
+ for(let k=0;k<7;k++)block(52,.29+k*.325,37,36,.33,15-k,0x9fa9b6);
+ block(52,2.4,37,28,13,1,0x2c2d41);
+ for(let x of [38,41,44,60,63,66])ring(x,2.5,39,.73,.59,13.6,0xe8d8be);
+ block(52,15.7,37,34,1,7,0xffd17e);
+ for(let k=0;k<6;k++)block(52,16.7+k*.65,35,35-5*k,.68,11,0xdab587);
+ flag(52,20.6,35);
+ ring(52,2.6,39,3.35,3.35,3,0x866146);
+ ring(52,5.6,39,3.7,1.8,4.1,0xcb9a5e);ring(52,9.7,39,1.3,1.1,2.15,0xb17a47);
+ block(52,12,39,3.7,.58,3,0xeac077);
+ // Equestrian monument in the open plaza.
+ ring(52,.32,67,5.3,4.7,.7,0xc89772);block(52,1,67,6,2.8,3.6,0x815048);
+ const bronze=0x354351;
+ for(let side of [-1,1])for(let n of [50.6,53.4])block(n,3.8,67+side*.46,.34,1.85,.32,bronze);
+ block(52,5.36,67,4.6,1.32,1.36,bronze);
+ block(54,6.4,67,.92,1.06,1.09,bronze);block(54.6,7.32,67,1.7,.7,.97,bronze);
+ ring(52,6.6,67,.78,.56,1.66,bronze);ring(52,8.26,67,.42,.39,.83,bronze);
+ for(let n=14;n<=92;n+=9)for(let u of [16,88]){block(u,.3,n,.18,5,.18,bronze);lights.push([u,5.4,n,0xffc44e]);block(u,5.3,n,.64,.58,.64,0xffd780)}
+}
+function temple(){
+ const cx=66,cz=67;
+ for(let t=0;t<3;t++){
+  let y=.3+t*9.2,w=31-6*t;
+  block(cx,y,cz,w,7,w,0xba5336);block(cx,y+1,cz+w/2,w-2,4,.24,0xffbb5f);
+  for(let x=-w/2;x<=w/2;x+=2.5)block(cx+x,y,cz+w/2+.23,.5,7,.62,0x8a2630);
+  for(let i=0;i<6;i++){
+   let width=w+7-i*3;
+   block(cx,y+6+i*.63,cz,width,.64,width,i===0?0xffcd51:0x328576);
+   if(!i)for(let s of [-1,1])for(let q of [-1,1])ring(cx+s*width/2,y+6,cz+q*width/2,1.1,0,3,0xffda76,6)
+  }
+ }
+ ring(cx,27.8,cz,2,0,7,0xffcd57);
+ for(let s of [-1,1])for(let n=0;n<3;n++){
+  const x=cx+s*(5+5*n);block(x,.3,87,.18,6,.18,0x762631);ring(x,4,87,1.1,.87,1.52,0xff4831);
+  lights.push([x,4.66,88,0xff6621])
+ }
+}
+function zaisan(){
+ ring(41,.05,44,31,15,10,0x536180,32);
+ ring(41,10,44,15,0,.1,0x8496ac,32);
+ for(let i=0;i<36;i++){
+  const a=i*pi/18,x=41+13*Math.cos(a),z=44+13*Math.sin(a);
+  block(x,17,z,2.38,3.15,2.38,[0xffc284,0x888d9b,0xcf8352,0x8c5864,0xdeb671,0x76a4bf][i%6]);
+  if(i%4===0)ring(x,10,z,.42,.42,7,0xc0c0cd)
+ }
+ for(let h of [16.7,20.1])ring(41,h,44,14.4,14.4,.45,0xffdcaa,40);
+ ring(52,9,38,2.5,1.3,22,0x94a1bf,7);block(53,28,38,4,4,1.6,0xbdc7cd);
+ for(let i=0;i<23;i++)block(41,.3+i*.45,12+i*.76,6,.46,1.6,0xb2c4d2)
+}
+function blueSky(){
+ for(let y=0;y<21;y++){
+  const r=16-Math.pow(y/20,2)*12,u=34-y*.39;
+  ring(u,.3+y*3.1,34,r,r-.24,3.1,0x326799,32);
+  ring(u,3.12+y*3.1,34,r,r,.15,0x6cddff,32);
+  for(let n=0;n<24;n++){
+   const a=n*pi/12;block(u+r*Math.sin(a),y*3.1+.3,34+r*Math.cos(a),.19,3.1,.19,0x82c9ee)
+  }
+ }
+}
+
 for(let i=-1;i<=6;i++)for(let j=-1;j<=4;j++){
  begin();block(52,0,52,86,.23,86,0x7888a4);block(52,.23,52,84,.055,84,0x465676);
  const edge=i<0||j<0||i===6||j===4;
- if(edge){
+ if(i===1&&j===2)station();
+ else if(i===3&&j===1)square();
+ else if(i===4&&j===4)zaisan();
+ else if(edge){
   for(let x=21;x<90;x+=29)for(let z=21;z<90;z+=29){
    ring(x,.25,z,6,6,2.6,0xb0c4d9,16);ring(x,2.85,z,6.5,1,2.1,0xd4d9ec,16);
+   ring(x,.7,z,6.04,6.04,.12,0x34628a,16);ring(x,2.48,z,6.04,6.04,.16,0x376380,16);
    block(x,.3,z+6,1.6,2,.25,0xe69654);block(x,4,z,.27,2,.27,0x3c4453)
   }
  }else{
   for(let u=0;u<3;u++)for(let v=0;v<3;v++){
    const x=26+u*26,z=26+v*26;
    if(i===2&&j===2&&u>=1&&v>=1)continue;
-   if(i===3&&j===1&&u<=1&&v>=1)continue;
+   if(i===3&&j===2&&u<=1&&v<=1||i===1&&j===1&&u>=1&&v>=1)continue;
    const h=9+Math.pow(rand(),1.85)*38+(j===1?8:0);
    tower(x,z,19+rand()*5,20+rand()*4,h,Math.floor(rand()*12))
   }
@@ -144,10 +256,10 @@ for(let i=-1;i<=6;i++)for(let j=-1;j<=4;j++){
    for(let r of [7.7,8.5])ring(68,r,68,22,22,.22,0x63edff,32);
    block(68,9,88,15,3,.22,0xffffff,24)
   }
-  if(i===3&&j===1){
-   for(let y=0;y<12;y++){let r=17-y*.75;ring(37,.3+y*5,65+r*.42,r,r-.6,5,0x83badb,20,2);ring(37,y*5+5,65+r*.42,r,r,.24,0x8af7ff,24)}
-  }
+  if(i===3&&j===2)blueSky();
+  if(i===1&&j===1)temple();
   for(let side of [14,90])for(let t of [26,52,78]){
+   if(i===1&&j===1&&side===90&&t>26||i===3&&j===2&&side===14&&t<78||i===2&&j===2&&side===90&&t>26)continue;
    let idx=12+Math.floor(rand()*12);if(side===90&&i===1&&j===2&&t===26)idx=25;
    if(side===90&&i===2&&j===2&&t===78)idx=24;
    if(side===14&&i===5&&j===2)idx=26;
@@ -232,9 +344,9 @@ export function draw(car,dt){
  roadMat.uniforms.driver.value.set(x,z,a);roadMat.uniforms.brake.value=car.braking?1.32:.54;
  mirror.copy(camera);mirror.position.y=-p.y;
  const dir=camera.getWorldDirection(new V());dir.y*=-1;mirror.lookAt(dir.add(mirror.position));
- for(const tile of chunks)tile.visible=Math.hypot(x-tile.position.x-52,z-tile.position.z-52)<235;
+ for(const tile of chunks)tile.visible=Math.hypot(p.x-tile.position.x-52,p.z-tile.position.z-52)<235;
  snow.visible=road.visible=false;
  renderer.setRenderTarget(reflection);renderer.render(scene,mirror);
- for(const tile of chunks)tile.visible=Math.hypot(x-tile.position.x-52,z-tile.position.z-52)<365;
+ for(const tile of chunks)tile.visible=Math.hypot(p.x-tile.position.x-52,p.z-tile.position.z-52)<365;
  snow.visible=road.visible=true;renderer.setRenderTarget(null);renderer.render(scene,camera)
 }
