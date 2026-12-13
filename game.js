@@ -215,7 +215,7 @@ function clearKeys(){
 }
 function show(state){
  mode=state;clearKeys();$('photo').hidden=mode!=='photo';
- $('menu').hidden=mode!=='menu';$('hud').hidden=mode!=='play';$('panel').hidden=!['brief','pause','end'].includes(mode);
+ $('menu').hidden=mode!=='menu';$('hud').hidden=mode!=='play';$('panel').hidden=!['brief','pause','end','offer','restore'].includes(mode);
  $('atlas').hidden=mode!=='map';
  if(mode==='map')paintMap(true);
  if(mode==='play')hud();
