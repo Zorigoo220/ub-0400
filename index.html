@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23091020'/%3E%3Cpath d='M28 9L11 31h19L12 56M50 9L33 31h19L34 56' stroke='%23ffcf53' stroke-width='6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="modulepreload" href="three.js">
-<link rel="stylesheet" href="urban.css">
+<link rel="stylesheet" href="urban.css?v=51">
 </head><body data-real="yes">
 <canvas id="view" aria-label="Улаанбаатарын төв"></canvas>
 <div id="shade"></div>
@@ -59,7 +59,7 @@
 <div id="loading"><h2>УБ <em>04:00</em></h2><p>Хотыг ачаалж байна…</p><a href="night.html?v=5">Шөнийн хот</a> · <a href="classic.html">2D хувилбар</a></div>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="credits.html" target="_blank" rel="noopener">Эх сурвалж</a></footer>
 <script type="module">
-import('./urban.js?v=5').catch(error=>{
+import('./urban.js?v=51').catch(error=>{
  console.error(error);
  document.querySelector('#loading').hidden=false;
  document.querySelector('#loading p').textContent='3D орчныг ачаалж чадсангүй. WebGL 2 дэмждэг браузераар орно уу.';

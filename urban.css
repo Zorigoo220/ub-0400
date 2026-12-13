@@ -40,3 +40,17 @@ footer a:hover{text-decoration:underline}
 }
 @media(max-width:680px) and (orientation:portrait) and (max-height:740px){#message{bottom:auto;top:32%}}
 @media(min-width:901px){#message{bottom:12%}}
+@media(max-height:580px) and (orientation:landscape){
+ #actions{top:calc(max(var(--edge),env(safe-area-inset-top)) + 51px)}
+ #message{bottom:12%;pointer-events:none}
+}
+@media(max-height:460px) and (orientation:landscape){
+ nav button{min-height:38px;min-width:38px}
+ #actions{top:calc(max(var(--edge),env(safe-area-inset-top)) + 44px)}
+ #message{width:max-content;max-width:45vw;bottom:15%;padding:5px 8px;font-size:12px}
+}
+@media (max-width:600px) and (orientation:landscape){
+ nav button{min-width:32px;min-height:33px;padding:4px}
+ nav{gap:4px}
+ #actions button{min-height:30px;font-size:12px}
+}

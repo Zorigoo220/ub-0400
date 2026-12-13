@@ -32,7 +32,8 @@ function readSave(){
 }
 function save(){
  if(!car||mode==='menu')return;
- saved={x:car.x,z:car.z,a:car.a,type,paint,cash,trips,visited,climate,pin:target&&!job?[target.x,target.z,target.label]:null};
+ saved={x:car.x,z:car.z,a:car.a,type,paint,cash,trips,visited,climate,pin:target&&!job?[target.x,target.z,target.label]:null,
+  ride:job?[job.dest.label,job.reward,job.aboard,job.rider,target.x,target.z]:null};
  try{localStorage.setItem(storage,JSON.stringify(saved))}catch{}
 }
 function say(s,d=2.9){
@@ -80,10 +81,18 @@ function start(resume=false){
  if(resume&&saved){
   const s=saved;choose(s.type);setPaint(s.paint);
   car=position(s,s.a);weather(s.climate);yaw=car.a;first=true;
+  if(Array.isArray(s.ride)){
+   const [label,reward,aboard,rider,x,z]=s.ride,dest=places().find(o=>o.label===label);
+   if(dest&&Number.isFinite(x+z+reward)&&Array.isArray(rider)){
+    job={dest,reward,aboard,rider};
+    target=aboard?dest:{...near(x,z,true),label:'Зорчигчоо ав'}
+   }
+  }
   if(s.pin)target={...near(s.pin[0],s.pin[1],true),label:s.pin[2]}
  }
  first=true;help=10;show('play');save();
- say(innerWidth<900?'Газрын зураг дээр очих цэгээ сонгоорой':'M · Газрын зураг дээр очих цэгээ сонгоорой',4)
+ if(job)say('Таксины аялал · '+target.label);
+ else say(innerWidth<900?'Газрын зураг дээр очих цэгээ сонгоорой':'M · Газрын зураг дээр очих цэгээ сонгоорой',4)
 }
 function recover(){
  if(walker){walker=null;say('Машиндаа суулаа')}
@@ -107,18 +116,18 @@ function toggleFoot(){
   if(separation(walker,car)>4.6)return say('Машин '+distance(separation(walker,car))+' зайд байна. R дарж буцна уу.');
   walker=null
  }
- orbit=tilt=0;yaw=hero().a;navigate()
+ orbit=tilt=0;yaw=hero().a;navigate();hud()
 }
 function taxi(){
  if(walker)return say('Машиндаа суугаарай');
- if(job){target=job=null;navigate();say('Дуудлагыг цуцаллаа');return}
+ if(job){target=job=null;navigate();hud();save();say('Дуудлагыг цуцаллаа');return}
  const ahead=near(car.x+Math.sin(car.a)*55,car.z-Math.cos(car.a)*55,true,true);
  const s=ahead.s,sign=Math.cos(car.a-s.yaw)<0?-1:1;
  const rider=[ahead.x-sign*s.dz*(s.w+.9),ahead.z+sign*s.dx*(s.w+.9)];
  const options=closest(ahead).filter(p=>separation(p,ahead)>155&&separation(p,ahead)<2800);
  const dest=options[trips%Math.min(options.length,6)]||places()[1];
  job={rider,dest,aboard:false,reward:3500+Math.round(separation(ahead,dest)*.033)*100};
- target={...ahead,label:'Зорчигчоо ав'};navigate();say('Шар тэмдэг дээр зогсоорой');
+ target={...ahead,label:'Зорчигчоо ав'};navigate();hud();save();say('Шар тэмдэг дээр зогсоорой');
  beep(770)
 }
 function arrived(dt){
@@ -128,7 +137,7 @@ function arrived(dt){
  if(job){
   if(Math.abs(car.v)>2){tip='Зогсоорой';return}
   if(!job.aboard){
-   job.aboard=true;target=job.dest;say('Зорчигч суулаа · '+target.label+' хүрнэ',3.5);beep(590);navigate();return
+   job.aboard=true;target=job.dest;say('Зорчигч суулаа · '+target.label+' хүрнэ',3.5);beep(590);navigate();save();return
   }
   trips++;cash+=job.reward;say('Аялал амжилттай · +'+format(job.reward))
  }else say('Очих газартаа ирлээ · '+target.label);

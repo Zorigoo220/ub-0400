@@ -1,6 +1,6 @@
 # УБ 04:00 · Хотын төв
 
-[Хотод гарах](https://zorigoo220.github.io/ub-0400/?v=5) · [Шөнийн хот ба түүх](https://zorigoo220.github.io/ub-0400/night.html?v=5) · [2D](https://zorigoo220.github.io/ub-0400/classic.html)
+[Хотод гарах](https://zorigoo220.github.io/ub-0400/?v=51) · [Шөнийн хот ба түүх](https://zorigoo220.github.io/ub-0400/night.html?v=5) · [2D](https://zorigoo220.github.io/ub-0400/classic.html)
 
 Улаанбаатарын төвийн замаар явж, таксины дуудлага авч, 11 газрыг олж үзээрэй. Байршил, үзсэн газрууд, нийт орлого, машины сонголт браузерт хадгалагдана. Шөнийн хотын түүх тусдаа хадгалалттай.
 
