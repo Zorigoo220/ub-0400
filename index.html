@@ -1,400 +1,55 @@
 <!doctype html>
 <html lang="mn"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1424">
-<title>УБ 04:00 — Сүүдрийн хот</title>
-<style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;--gold:#ffcb65;--ice:#7ef3ee;--panel:#091527ef}
-body{margin:0;color:#f3f9ff;font:16px/1.4 system-ui,Arial,sans-serif;background:#081320;overflow:hidden;touch-action:none}
-canvas,#ui{position:fixed;inset:0;width:100%;height:100%;display:block}
-#ui{padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{align-items:flex-start}
-button{border:1px solid #aacfe344;background:#10223aee;color:inherit;font:inherit;font-weight:700;cursor:pointer;border-radius:12px;min-height:46px;padding:10px 14px;pointer-events:auto;touch-action:manipulation}
-button:focus-visible{outline:3px solid white}
-button:active,.picked{background:#234058;border-color:var(--ice);color:var(--ice)}
-#brand{font-size:24px;letter-spacing:-1px;font-style:italic;font-weight:1000;text-shadow:0 2px 12px #000}
-em{color:var(--gold);font-style:inherit}
-#mission,#status{background:var(--panel);border-left:3px solid var(--gold);padding:10px 16px;border-radius:3px 12px 12px 3px;box-shadow:0 6px 26px #0003}
-#mission{max-width:min(52vw,420px);margin-top:8px}
-label,.tag{display:block;text-transform:uppercase;color:var(--ice);font-size:13px;font-weight:800;letter-spacing:1.5px}
-#goal{display:block;margin-top:3px;font-size:18px}
-#status{border-color:var(--ice);min-width:170px}
-#speed{font-size:28px;font-style:italic}
-#hint{font-size:14px;color:#cde6fa;background:#071526de;border-radius:10px;padding:12px}
-footer{align-items:end}
-#pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,53px);gap:5px}
-#pad button{font-size:22px;padding:0;background:#0e223adc;border-radius:15px;touch-action:none}
-#pad button:active{background:#2d5a71}
-#pad button:first-child{grid-column:2/3}
-#pad button:nth-child(2){grid-column:1/2}
-#modal{position:fixed;inset:0;background:linear-gradient(90deg,#040a17da 0%,#0a15263d 70%);display:flex;align-items:center;padding:5vw;overflow:auto;touch-action:pan-y}
-section{margin:auto 0;width:min(475px,100%);padding:28px;background:linear-gradient(130deg,#101f34f7,#0b1527f7);border:1px solid #799fb946;box-shadow:0 18px 80px #0008;border-radius:22px}
-h1{font-weight:1000;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-1.5px;margin:14px 0}
-h1.logo{font-style:italic;font-size:clamp(45px,8vw,80px);letter-spacing:-3px}
-h2{font-size:19px;letter-spacing:5px;margin:0}
-p{line-height:1.55;color:#d4e1f4;margin:15px 0}
-#choices{display:flex;flex-wrap:wrap;gap:8px}
-#choices button{flex:1 1 28%;font-size:14px;padding:10px 6px}
-#choices small{display:block;font-size:12px;font-weight:500}
-#act{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
-#act button{flex:auto}
-#act button:first-child{background:var(--gold);color:#172338;border:0}
-#msg{position:absolute;bottom:25%;left:50%;transform:translateX(-50%);max-width:90%;background:#061023dd;border:1px solid #93b2cc66;border-radius:12px;padding:10px 16px;text-align:center}
-[hidden]{display:none!important}
-@media(max-width:700px),(max-height:500px){
- #ui{padding:12px}#hint{display:none}#brand{font-size:19px}
- #mission{padding:8px 10px;max-width:56vw}#goal{font-size:15px}
- #status{padding:6px 10px;min-width:auto;font-size:14px}#speed{font-size:20px}
- #pad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,46px)}
- .row{gap:5px}.row button{padding:8px;min-height:42px;font-size:14px}
- section{padding:20px}.tag,label{font-size:11px}#msg{font-size:14px;bottom:32%;width:max-content}
-}
-@media(max-width:450px){#map{max-width:79px;line-height:1.05}#mission{max-width:50vw}.row button{font-size:13px;padding:5px}#choices button{flex-basis:30%;font-size:13px}section{padding:16px}.row{gap:3px}#status{font-size:13px}#clock{letter-spacing:.5px}#pad{grid-template-columns:repeat(3,44px)}}
-@media(max-height:500px){#modal{padding:10px}section{width:min(580px,100%);padding:16px}p{margin:9px 0}h1,h1.logo{font-size:32px;margin:7px 0}h2{font-size:15px}#act{margin-top:9px}#mission{margin-top:2px}}
-</style></head>
-<body>
-<canvas id="city" aria-label="Улаанбаатарын шөнийн зам"></canvas>
-<div id="ui" hidden>
-<header><div><div id="brand">УБ <em>04:00</em></div>
-<div id="mission" aria-live="polite"><label id="chapter"></label><strong id="goal"></strong></div></div>
-<div class="row"><button id="audio">Дуу</button><button id="map">Газрын зураг</button><button id="pause" aria-label="Түр зогсоох">Ⅱ</button></div></header>
-<div id="msg" hidden role="status"></div>
-<footer><div id="status"><label id="clock"></label><strong id="speed">0</strong> км/ц<br><em id="cash"></em></div>
-<div id="hint">W A S D / Сум • M зураг • Esc завсарлага</div>
-<div id="pad"><button data-dir="3" aria-label="Хойш">▲</button><button data-dir="2" aria-label="Баруун зүг">◀</button><button data-dir="1" aria-label="Урагш">▼</button><button data-dir="0" aria-label="Зүүн зүг">▶</button></div>
-</footer></div>
-<div id="modal"><section role="dialog" aria-labelledby="title">
-<div class="tag" id="speaker"></div><h1 id="title"></h1>
-<h2 id="sub"></h2><p id="text"></p><div id="choices"></div><div id="act"></div>
-</section></div>
-<script>
-'use strict';
-const $=id=>document.getElementById(id),canvas=$('city');let g=canvas.getContext('2d');
-const step=300,cols=7,rows=5,dx=[1,0,-1,0],dy=[0,1,0,-1],tau=2*Math.PI;
-const names=[
- ['Баянхошуу','Толгойт','Дэнжийн мянга','Хайлааст','7 буудал','Дарь эх','Шар хад'],
- ['3-р хороолол','Бичил','Телевиз','Их тойруу','100 айл','Сансар','Кино үйлдвэр'],
- ['5 шар','10-р хороолол','Гандан','Сүхбаатарын талбай','Бөхийн өргөө','Нарантуул','Офицерууд'],
- ['Агуулах','Вокзал','Барс','Цирк','Төв цэнгэлдэх','Баянмонгол','Амгалан'],
- ['Нисэх','Яармаг','Мишээл','Хан-Уул','Зайсан','Маршал','Баянзүрх']];
-const stops=[[3,3],[5,2],[4,4],[2,1],[0,3]];
-const cars=[['Prius 30','Тэнцвэртэй','#8ce3f3',260,0.85],['Mark II','Хурдан','#fb7264',330,1.15],['Land Cruiser 300','Бат бөх','#f6e8c2',225,0.32]];
-const stories=[
- ['04:00 • Тэмүүлэн','Сүүлчийн дуудлага','Сураггүй болсон ахын чинь дугаараас залгав. «Тэмүү, арын суудал доорх цүнхийг ав. Тулга Циркийн үүдэнд хүлээж байгаа. Цагдаагийн машин үзэгдвэл болгоомжлоорой.»','Цирк дээр Тулгатай уулз'],
- ['Тулга • Цирк','Тавин сая','«Мөнгийг нь би хадгалъя. Чи флашийг Нарантуулын зүүн хаалган дээр байгаа Номинд хүргэ.» Тулгын гар салганаж байлаа. Чи цүнхээ өөртөө үлдээв.','Нарантуулд Номинг ол'],
- ['Номин • Нарантуул','Хуурмаг найз','«Ах чинь таксины компанийн мөнгө угаасан баримтыг олсон. Тулга тэдэнд чиний байршлыг хэлчихсэн. Зайсангийн зогсоолд ахын чинь машины камерын бичлэг бий.»','Зайсангаас бичлэгийг ав'],
- ['Ах • Дуу бичлэг','Сүүлчийн сонголт','«Тэмүү, намайг хайх хэрэггүй. Үнэнийг л хүргэ.» Нэвтрүүлэг эхлэхэд 45 секунд үлдлээ. Шар тэмдэгтэй Телевизэд бичлэгийг өгөх үү, ягаан тэмдэгтэй Агуулахад аваачиж мөнгийг өөртөө үлдээх үү?','Телевиз эсвэл Агуулах']];
-const endings=[
- ['Үнэн','Бичлэг шууд эфирээр цацагдлаа. Цүнхтэй мөнгийг мөрдөгчид хүлээлгэж өглөө. Өглөө утас дуугарав. «Тэмүү, би зүгээр ээ. Гэртээ харьж явна.»'],
- ['Хар мөнгө','Тулга бичлэгийг аваад цүнхийг чамд үлдээв. Чи 50 сая төгрөгтэй болсон ч ахын чинь дугаар дахиж холбогдсонгүй.'],
- ['Хоцорсон нь','Эфир эхэлж, Номингийн утас унтарлаа. Маргааш өглөө гэхэд бүх мэдээ өөрчлөгдсөн байв.']];
-let w,h,dpr,mode='menu',selection=0,hero,level,elapsed,left,free,traffic,police,held=[],next=-1,slow=0,alarm=0,toast=0,sound=false,ctx,worldTime=0;
-let cash=35000,frames=0;
-function resize(){
- w=innerWidth;h=innerHeight;dpr=Math.min(2,devicePixelRatio||1);
- canvas.width=w*dpr;canvas.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0)
-}
-addEventListener('resize',resize);resize();
-function beep(f=520,d=.1){
- if(!sound||!ctx)return;
- const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=f;o.type='sine';v.gain.setValueAtTime(.08,ctx.currentTime);v.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+d);
- o.connect(v);v.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)
-}
-function popup(name,title,body,actions,subtitle=''){
- held=[];next=-1;$('ui').hidden=true;$('modal').hidden=false;
- $('speaker').textContent=name;$('title').textContent=title;$('title').className='';$('text').textContent=body;$('sub').textContent=subtitle;
- $('choices').replaceChildren();$('act').replaceChildren();
- for(const [s,action] of actions){let b=document.createElement('button');b.textContent=s;b.onclick=action;$('act').append(b)}
-}
-function menu(){
- mode='menu';reset();
- popup('Улаанбаатар   /   −26 °C','УБ 04:00','Шөнийн ээлж дуусах мөчид сураггүй болсон ахаас чинь дуудлага ирлээ. Тэмүүлэнгийн унах машиныг сонгоорой.',[['Түүх эхлүүлэх',()=>start(false)],['Чөлөөт аялал',()=>start(true)]],'СҮҮДРИЙН ХОТ');
- $('title').className='logo';
- cars.forEach(([name,spec,col],i)=>{let b=document.createElement('button');b.innerHTML='<span style="color:'+col+'">'+name+'</span><small>'+spec+'</small>';if(i===selection)b.className='picked';b.onclick=()=>{selection=i;menu()};$('choices').append(b)})
-}
-function reset(){
- hero={x:1,y:3,dir:0,moving:false,progress:0,angle:0};level=0;elapsed=0;left=45;slow=alarm=toast=0;next=-1;held=[];cash=35000;
- police={x:6,y:0,dir:2,moving:false,progress:0,angle:Math.PI};
- traffic=Array.from({length:21},(_,i)=>({id:i,hor:i<10,line:i<10?i%5:i%7,sign:i%3===1?-1:1,pos:(i*417+80)%(i<10?2100:1500)-150,speed:75+i*17%78}))
-}
-function start(explore){free=explore;reset();if(free)resume();else brief()}
-function brief(){
- mode='brief';beep(780,.35);const [s,t,b]=stories[level];
- popup(s,t,b,[[level===3?'45 секундийг эхлүүлэх':'Замд гарах',resume]])
-}
-function resume(){
- mode='play';$('modal').hidden=true;$('ui').hidden=false;held=[];next=-1;hud();
- if(elapsed===0)notice('Чиглэлээ товш эсвэл дарж барина уу.',3)
-}
-function pause(){
- if(mode!=='play'&&mode!=='map')return;mode='pause';
- popup('Түр зогссон',cars[selection][0],'Нэг товшилтоор дараагийн уулзвар хүртэл явна. Чиглэлээ дарж баривал зогсолтгүй давхина. Эргэх чиглэлээ уулзвараас өмнө сонгож болно.',[['Үргэлжлүүлэх',resume],['Эхлэл рүү',menu]])
-}
-function finish(id){
- mode='end';if(id===1)cash+=50000000;
- beep(id===2?120:880,.5);popup('Төгсгөл '+['I','II','III'][id]+' • '+fmt(cash),endings[id][0],endings[id][1],[['Дахин тоглох',menu],['Чөлөөт аялал',()=>start(true)]])
-}
-function notice(s,n=1.6){$('msg').textContent=s;toast=n;$('msg').hidden=false}
-function fmt(n){return n.toLocaleString('en-US')+' ₮'}
-function targets(){return free?[]:level===3?[3,4]:[level]}
-function hud(){
- $('chapter').textContent=free?'Чөлөөт аялал':level===3?'Хугацаа • '+Math.ceil(left)+' сек':'Даалгавар 0'+(level+1)+' / 04';
- $('goal').textContent=free?names[hero.y][hero.x]:stories[level][3];
- $('speed').textContent=hero.moving?Math.round(cars[selection][3]*.36*(slow>0?.26:1)):0;
- $('clock').textContent='04:'+String(Math.floor(elapsed/10)%60).padStart(2,'0')+'  •  '+(level>=2?'Мөрдөлт':cars[selection][0]);
- $('cash').textContent=fmt(cash);$('msg').hidden=toast<=0;
- $('map').textContent=mode==='map'?'Буцах':'Газрын зураг'
-}
-function toggleMap(){
- if(mode==='map'){resume();return}
- if(mode!=='play')return;mode='map';held=[];next=-1;toast=0;hud()
-}
-$('map').onclick=toggleMap;$('pause').onclick=pause;
-$('audio').onclick=()=>{
- try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();sound=!sound;$('audio').textContent=sound?'Дуу ✓':'Дуу';beep()}catch{notice('Дуу тоглуулах боломжгүй')}
-}
-function press(d){if(mode!=='play')return;held=held.filter(a=>a!==d);held.push(d);next=d;toast=0}
-function release(d){held=held.filter(a=>a!==d)}
-const keys={ArrowRight:0,KeyD:0,ArrowDown:1,KeyS:1,ArrowLeft:2,KeyA:2,ArrowUp:3,KeyW:3};
-addEventListener('keydown',e=>{
- if(e.repeat)return;
- if(e.code in keys){e.preventDefault();press(keys[e.code])}
- if(e.code==='KeyM')toggleMap();
- if(e.code==='Escape'){if(mode==='pause'||mode==='map')resume();else pause()}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>УБ 04:00 • Сүүдрийн хот 3D</title>
+<meta name="theme-color" content="#090f20">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23091020'/%3E%3Cpath d='M28 9L11 31h19L12 56M50 9L33 31h19L34 56' stroke='%23ffcf53' stroke-width='6' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="three.js">
+</head><body>
+<canvas id="view" aria-label="Улаанбаатарын шөнийн гудамж"></canvas>
+<div id="shade"></div>
+<div id="hud" hidden>
+ <div class="mission"><span class="tag" id="chapter"></span><strong id="goal"></strong><div id="distance"></div></div>
+ <nav>
+ <button id="audio" aria-label="Дуу асаах" title="Дуу"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button>
+ <button id="camera" aria-label="Камер солих" title="Камер (C)"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ <button id="map" aria-label="Газрын зураг" title="Газрын зураг (M)"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg></button>
+ <button id="pause" aria-label="Түр зогсоох" title="Түр зогсоох (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+ </nav>
+ <div id="radar"><canvas id="mini" width="360" height="360"></canvas><small id="location"></small></div>
+ <div id="speedo"><span id="money"></span><div><b id="speed">0</b> <small>КМ/Ц</small></div><div id="meter"><i></i></div><div id="gear"></div></div>
+ <div id="guide" hidden><span></span></div>
+ <div id="message" role="status" hidden></div>
+ <div id="help"><kbd>WASD</kbd> Жолоо <kbd>Space</kbd> Гар тоормос <kbd>R</kbd> Замд буцах</div>
+ <div id="pad">
+  <div><button data-k="KeyA" aria-label="Зүүн эргэх"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button><button data-k="KeyD" aria-label="Баруун эргэх"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button></div>
+  <div><button data-k="KeyS" aria-label="Тоормос болон ухрах"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button><button data-k="KeyW" aria-label="Хааз"><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button></div>
+ </div>
+</div>
+<div id="atlas" hidden><div class="tag">Улаанбаатар • Хотын зураг</div><canvas id="bigmap"></canvas><div id="legend"></div><button class="primary" id="closemap">Буцах</button></div>
+<main id="menu" hidden>
+ <section>
+ <div class="tag"><i></i> УЛААНБААТАР &nbsp; / &nbsp; −26°C</div>
+ <h1>УБ <em>04:00</em></h1>
+ <h2>СҮҮДРИЙН ХОТ</h2>
+ <div id="garage">
+ <div class="field">МАШИНАА СОНГО</div>
+ <div id="picker"><button id="prev" aria-label="Өмнөх машин">‹</button><div aria-live="polite"><strong id="model"></strong><small id="spec"></small></div><button id="next" aria-label="Дараагийн машин">›</button></div>
+ <div id="dots"><i></i><i></i><i></i></div>
+ </div>
+ <button class="primary" id="start">Түүх эхлүүлэх</button>
+ <button id="free">Чөлөөт аялал</button>
+ </section>
+ <a href="classic.html">2D хувилбар</a>
+</main>
+<div id="panel" hidden><section role="dialog" aria-labelledby="heading"><div class="tag" id="speaker"></div><h3 id="heading"></h3><p id="body"></p><div id="buttons"></div></section></div>
+<div id="loading"><h2>УБ <em>04:00</em></h2><p>Хотыг ачаалж байна…</p><a href="classic.html">2D хувилбар</a></div>
+<script type="module">
+import('./game.js').catch(error=>{
+ console.error(error);
+ document.querySelector('#loading').hidden=false;
+ document.querySelector('#loading p').textContent='3D орчныг ачаалж чадсангүй. WebGL 2 дэмждэг браузераар орно уу.';
 });
-addEventListener('keyup',e=>release(keys[e.code]));
-addEventListener('blur',()=>{held=[];next=-1;if(mode==='play')pause()});
-for(const b of $('pad').children){
- let d=+b.dataset.dir;
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(d)};
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>release(d);
- b.onclick=e=>{if(e.detail===0){press(d);release(d)}}
-}
-function loc(a){return [(a.x+dx[a.dir]*a.progress)*step,(a.y+dy[a.dir]*a.progress)*step]}
-function valid(a,d){return d>=0&&a.x+dx[d]>=0&&a.x+dx[d]<cols&&a.y+dy[d]>=0&&a.y+dy[d]<rows}
-function advance(a,d,s,dt){
- if(!a.moving&&valid(a,d)){a.dir=d;a.moving=true}
- if(!a.moving)return false;
- a.progress+=dt*s/step;
- const diff=a.dir*Math.PI/2-a.angle;a.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*18);
- if(a.progress>=1){a.x+=dx[a.dir];a.y+=dy[a.dir];a.progress=0;a.moving=false;return true}
- return false
-}
-function arrive(){
- if(free)return;
- for(const i of targets()){
-  if(hero.x!==stops[i][0]||hero.y!==stops[i][1])continue;
-  if(level===3){finish(i-3);return}
-  level++;cash+=15000;slow=0;alarm=3;toast=0;brief();return
- }
-}
-function trafficPos(a){return a.hor?[a.pos,a.line*step+a.sign*22]:[a.line*step-a.sign*22,a.pos]}
-function tick(dt){
- elapsed+=dt;slow-=dt;alarm-=dt;toast-=dt;
- if(!free&&level===3){left-=dt;if(left<=0){left=0;finish(2);return}}
- let d=next>=0?next:held[held.length-1];
- if(!hero.moving){if(next>=0&&!valid(hero,d))notice('Хотын зах. Өөр чиглэл сонгоорой.');next=-1}
- const car=cars[selection];
- if(advance(hero,d,car[3]*(slow>0?.26:1),dt))arrive();
- if(mode!=='play')return;
- const [x,y]=loc(hero);
- for(let a of traffic){
-  const limit=a.hor?2100:1500;a.pos=(a.pos+150+limit+dt*a.speed*a.sign)%limit-150;
-  const [u,v]=trafficPos(a);
-  if(alarm<=0&&hero.moving&&Math.hypot(u-x,v-y)<27){
-   slow=car[4];alarm=2;beep(110,.2);notice('Түгжрэл • Хурд саарлаа',1)
-  }
- }
- if(level>=2){
-  let ax=hero.x-police.x,ay=hero.y-police.y;
-  let dir=Math.abs(ax)>Math.abs(ay)?(ax>0?0:2):ay?(ay>0?1:3):-1;
-  advance(police,dir,155,dt);
-  const [u,v]=loc(police);
-  if(Math.hypot(u-x,v-y)<43&&alarm<=0){
-   cash=Math.max(0,cash-5000);slow=car[4];alarm=4;beep(210,.35);notice('Торгууль  −5,000 ₮');
-   police.x=x<900?6:0;police.y=y<600?4:0;police.moving=false;police.progress=0
-  }
- }
- hud()
-}
-const gold='#ffcb65',pink='#ff749a',ice='#80fff1';
-function rect(x,y,a,b,c){g.fillStyle=c;g.fillRect(x,y,a,b)}
-function circle(x,y,r,c){g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill()}
-function stroke(x,y,r,c,b=2){g.lineWidth=b;g.strokeStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.stroke()}
-function line(x,y,u,v,c,b=2){g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.lineWidth=b;g.strokeStyle=c;g.stroke()}
-function text(s,x,y,c='#fff',size=14){
- g.font='bold '+size+'px system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;g.fillText(s,x,y)
-}
-function glow(x,y,r,c){
- let grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,c);grad.addColorStop(1,'transparent');circle(x,y,r,grad)
-}
-function car(x,y,angle,col,type=0,player=false,cop=false){
- g.save();g.translate(x,y);g.rotate(angle);if(type===2)g.scale(1.13,1.13);
- if(player||cop){
-  let grad=g.createLinearGradient(19,0,148,0);grad.addColorStop(0,'#fff4bc88');grad.addColorStop(1,'#fff4bc00');
-  g.fillStyle=grad;g.beginPath();g.moveTo(19,-10);g.lineTo(148,-48);g.lineTo(148,48);g.lineTo(19,10);g.fill();
-  glow(-24,0,23,'#ff441155')
- }
- rect(-21,-11,47,27,'#04071590');rect(-19,-13,37,26,'#101424');
- rect(-22,-10,44,20,col);rect(-20,-11,40,22,col);
- rect(-19,-9,32,18,'#14283c');rect(-12,-8,19,16,col);
- rect(-10,-7,15,14,type===0?'#243b50':col);
- rect(8,-8,4,16,'#3e6881');rect(-15,-7,3,14,'#335675');
- rect(-12,-13,3,2,col);rect(-12,11,3,2,col);
- for(let i of [-9,5]){
- rect(20,i,3,4,'#ffffcf');rect(-23,i,4,4,'#ff382d')
- }
- if(cop){const flash=worldTime%0.4<.2;rect(-4,-9,7,9,'#f24');rect(-4,0,7,9,'#4bf');glow(0,0,62,flash?'#ff1133cc':'#2299ffcc')}
- if(player){rect(-22,-4,2,8,'#fff');rect(14,-8,5,16,'#ffffff3a')}
- g.restore()
-}
-function block(i,j){
- g.save();g.translate(i*step+54,j*step+54);
- let n=Math.abs(i*81+j*17+91);
- rect(-10,-10,212,212,'#647990');rect(-7,-7,206,206,'#435870');rect(0,0,192,192,'#273f56');
- if(j===-1||i===-1||j===4||i===6){
-  rect(0,0,192,192,'#49627a');
-  for(let k=0;k<4;k++){
-   let x=44+k%2*98,y=45+Math.floor(k/2)*98;
-   rect(x-41,y-40,87,87,'#273e57');rect(x-38,y-37,81,81,'#597188');
-   circle(x+5,y+8,27,'#15243b');circle(x,y,26,'#b3c8d9');circle(x,y,21,'#cfe0ed');stroke(x,y,18,'#8fabbf',1);
-   circle(x,y,7,'#915d41');circle(x,y,4,'#ffd682');rect(x-6,y+21,12,6,'#bd6b3e');glow(x,y+28,21,'#ffb74377')
-  }
- }else if(i===3&&j===1){
-  rect(3,3,186,186,'#667a90');
-  for(let k=0;k<9;k++){line(6,10+k*21,186,10+k*21,'#586e86');line(10+k*21,5,10+k*21,186,'#586e86')}
-  rect(10,10,172,44,'#334663');rect(14,12,164,29,'#adbeca');
-  for(let k=0;k<12;k++)rect(18+k*14,42,5,10,'#ffe2a3');
-  rect(77,94,38,38,'#3c5266');circle(96,106,9,'#1c3542');glow(96,106,70,'#ffdf9f44')
- }else if(i===2&&j===2){
-  circle(99,109,85,'#15283f');circle(96,96,84,'#7491ac');
-  for(let k=0;k<24;k++)line(96,96,96+80*Math.cos(k*tau/24),96+80*Math.sin(k*tau/24),'#adc9da',4);
-  circle(96,96,51,'#43729c');stroke(96,96,55,ice,4);circle(96,96,13,'#b9d1df');text('Ц И Р К',96,98,'#102332',16)
- }else{
-  for(let k=0;k<4;k++){
-   let x=k%2*94+5,y=Math.floor(k/2)*94+6,a=70+(n*k%12),b=55+(n+k*7)%18;
-   rect(x+9,y+17,a,b,'#0a1b32aa');rect(x,y+12,a,b,'#101c34');
-   for(let m=0;m<7;m++)rect(x+4+10*m,y+b+3,5,5,(n+m+k)%3?'#ffc979':'#3d6280');
-   rect(x,y,a,b,'#8498ab');rect(x+3,y+4,a-6,b-7,['#48637b','#38526d','#536b81'][(n+k)%3]);
-   rect(x+9,y+11,28,22,'#263d56');rect(x+9,y+8,26,20,'#91a6b8');rect(x+14,y+13,15,10,'#537087');
-   if((n+k)%3===0){rect(x,y+b-4,a,3,k%2?pink:ice);glow(x+a/2,y+b,52,k%2?'#ff679533':'#5aeaf633')}
-  }
-  if(n%2===0){rect(24,76,141,24,'#112537');text(['24 ЦАГ','БУУЗ','КАРАОКЕ','ЗОЧИД БУУДАЛ','КАФЕ'][n%5],94,88,n%4?ice:pink,14)}
- }
- for(let k=0;k<5;k++){
-  for(let [a,b] of [[k*42+11,191],[191,k*40+10]]){
-   circle(a+4,b+4,9,'#122a3c');circle(a,b,8,'#2a5360');circle(a-2,b-2,5,'#a2c3d0')
-  }
- }
- g.restore()
-}
-function roads(){
- rect(-400,-400,2600,2000,'#142338');
- for(let k=0;k<2;k++){
-  g.save();if(k)g.transform(0,1,1,0,0,0);
-  const count=k?cols:rows,len=k?rows:cols;
-  for(let i=0;i<count;i++){
-   let y=i*step;
-   rect(-50,y-44,(len-1)*step+100,88,'#202c40');
-   for(let j=0;j<len-1;j++){
-    let x=j*step;
-    for(let u of [-1,1]){
-     rect(x+48,y+u*39,204,2,'#8592a3');
-     rect(x+50,y+u*21,200,3,'#1b263a');
-     for(let t=0;t<9;t++)rect(x+53+t*23,y+u*3,14,1,'#c6a471')
-    }
-    for(let z=0;z<8;z++){rect(x+48,y-35+z*9,12,5,'#90a2b288');rect(x+240,y-35+z*9,12,5,'#90a2b288')}
-   }
-  }
-  g.restore()
- }
- for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-  let x=i*step,y=j*step;
-  for(let sign of [-1,1]){
-   glow(x+sign*43,y+sign*43,81,'#ffd98b55');circle(x+sign*43,y+sign*43,3,'#fff4cc')
-  }
- }
-}
-const scenery=document.createElement('canvas');
-scenery.width=2420;scenery.height=1820;
-function background(){
- const original=g;g=scenery.getContext('2d');g.translate(310,310);
- roads();for(let i=-1;i<7;i++)for(let j=-1;j<5;j++)block(i,j);
- g=original
-}
-function marker(x,y,c,s,scale){
- stroke(x,y,31+Math.sin(worldTime*4)*5,c,3);glow(x,y,60,c+'55');
- g.save();g.translate(x,y-52);g.scale(1/scale,1/scale);
- const width=s.length*9+25;rect(-width/2,-14,width,28,c);text(s,0,0,'#081625',14);g.restore()
-}
-function atlas(){
- rect(0,0,w,h,'#061425f7');
- const u=Math.min((w-62)/6,(h-(h<500?127:300))/4);
- let gap=Math.max(22,u),ox=w/2-gap*3,oy=h/2-gap*2;
- if(w<600&&h>500)oy-=15;else if(h<=500)oy-=4;
- for(let i=0;i<cols;i++)line(ox+i*gap,oy,ox+i*gap,oy+4*gap,'#334d69',5);
- for(let j=0;j<rows;j++)line(ox,oy+j*gap,ox+6*gap,oy+j*gap,'#334d69',5);
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  const x=ox+i*gap,y=oy+j*gap;
-  circle(x,y,4,'#97a9c0');
-  if(gap>112)text(names[j][i],x,y+17,'#bdd1e0',12)
- }
- for(let i of targets()){
-  const [a,b]=stops[i],x=ox+a*gap,y=oy+b*gap,c=i===4?pink:gold;
-  circle(x,y,10,c);stroke(x,y,14,c);
-  text(names[b][a],Math.max(45,Math.min(w-45,x)),y-23,c,14)
- }
- const [x,y]=loc(hero);circle(ox+x*gap/step,oy+y*gap/step,8,ice);stroke(ox+x*gap/step,oy+y*gap/step,12,ice);
- if(h>500)text('Та энд байна  •  '+names[hero.y][hero.x],w/2,oy+4*gap+52,ice,14)
-}
-function draw(){
- const [x,y]=loc(hero),zoom=mode==='menu'?1.22:Math.max(.66,Math.min(1.3,Math.min(w,h)/565));
- const cx=mode==='menu'&&w>760?w*.72:w*.5,cy=h*.5;
- g.save();g.translate(cx,cy);g.scale(zoom,zoom);if(mode==='menu')g.rotate(-.35);g.translate(-x,-y);
- rect(x-w*2,y-h*2,w*4,h*4,'#203650');
- g.drawImage(scenery,-310,-310);
- for(let a of traffic){
-  let [u,v]=trafficPos(a);car(u,v,(a.hor?0:Math.PI/2)+(a.sign<0?Math.PI:0),['#9bacc0','#f09163','#8595a4','#56899b','#ded9ce'][a.id%5])
- }
- if(level>=2)car(...loc(police),police.angle,'#f2f5ff',0,false,true);
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  if(Math.abs(i*step-x)>w/zoom||Math.abs(j*step-y)>h/zoom)continue;
-  let s=names[j][i];g.save();g.translate(i*step,j*step+65);g.scale(1/zoom,1/zoom);
-  rect(-s.length*4-8,-11,s.length*8+16,22,'#071323cb');text(s,0,0,'#e0eef8',13);g.restore()
- }
- if(mode==='play')for(let i of targets()){
-  let [a,b]=stops[i];marker(a*step,b*step,i===4?pink:gold,names[b][a],zoom)
- }
- stroke(x,y,33,ice+'99',2);
- car(x,y,hero.angle,cars[selection][2],selection,true);
- g.restore();
- const shade=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.7);shade.addColorStop(.2,'#07162500');shade.addColorStop(1,'#020919ad');rect(0,0,w,h,shade);
- for(let i=0;i<145;i++){
-  const a=(i*243.73+worldTime*(8+i%17))%w,b=(i*173.891+worldTime*(20+i%56))%h;
-  circle(a,b,.5+i%3*.55,'#e7f9ff9a')
- }
- if(mode==='play'){
-  for(let i of targets()){
-   const [a,b]=stops[i],vx=a*step-x,vy=b*step-y,c=i===4?pink:gold;
-   const dist=Math.hypot(vx,vy);if(dist<87)continue;
-   const angle=Math.atan2(vy,vx);
-   const r=Math.min(w*.31,h*.215,dist*zoom*.64);
-   g.save();g.translate(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r);g.rotate(angle);
-   circle(0,0,18,'#07182aed');g.beginPath();g.moveTo(12,0);g.lineTo(-8,-9);g.lineTo(-4,0);g.lineTo(-8,9);g.fillStyle=c;g.fill();g.restore();
-  }
- }
- if(mode==='map')atlas()
-}
-let last=0;
-function frame(ms){
- let dt=Math.min(.05,(ms-last)/1000);last=ms;
- if(mode==='play'||mode==='menu')worldTime+=dt;
- if(mode==='play')tick(dt);
- if(mode==='play'||mode==='menu'||frames++%5===0)draw();
- requestAnimationFrame(frame)
-}
-background();menu();draw();requestAnimationFrame(frame);
 </script></body></html>
