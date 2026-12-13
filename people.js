@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {scene,texture,pi} from './city.js?v=4';
+import {scene,texture,pi} from './city.js?v=5';
 import {D,nearest,spanX,spanZ,clamp} from './drive.js?v=4';
 
 const fabric=new Map();

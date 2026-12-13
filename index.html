@@ -2,17 +2,19 @@
 <html lang="mn"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>УБ 04:00 • Сүүдрийн хот | Шөнийн ээлж</title>
+<title>УБ 04:00 • Төвийн гудамжууд • 3D</title>
 <meta name="theme-color" content="#090f20">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23091020'/%3E%3Cpath d='M28 9L11 31h19L12 56M50 9L33 31h19L34 56' stroke='%23ffcf53' stroke-width='6' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="modulepreload" href="three.js">
-</head><body>
-<canvas id="view" aria-label="Улаанбаатарын шөнийн гудамж"></canvas>
+<link rel="stylesheet" href="urban.css">
+</head><body data-real="yes">
+<canvas id="view" aria-label="Улаанбаатарын төв"></canvas>
 <div id="shade"></div>
 <div id="hud" hidden>
  <div class="mission"><span class="tag" id="chapter"></span><strong id="goal"></strong><div id="distance"></div></div>
  <nav>
+ <button id="sky" aria-label="Гэрэлтүүлэг" title="Цаг агаар (L)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button>
  <button id="audio" aria-label="Дуу асаах" title="Дуу"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button>
  <button id="camera" aria-label="Камер солих" title="Камер (C)"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
  <button id="map" aria-label="Газрын зураг" title="Газрын зураг (M)"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg></button>
@@ -26,7 +28,7 @@
  <div id="speedo"><span id="money"></span><div><b id="speed">0</b> <small>КМ/Ц</small></div><div id="meter"><i></i></div><div id="gear"></div></div>
  <div id="guide" hidden><span></span></div>
  <div id="message" role="status" hidden></div>
- <div id="help"><kbd>WASD</kbd> Жолоо <kbd>Space</kbd> Гар тоормос <kbd>R</kbd> Замд буцах</div>
+ <div id="help"><kbd>M</kbd> Чиглэл <kbd>P</kbd> Зураг <kbd>WASD</kbd> Жолоо <kbd>Space</kbd> Тоормос</div>
  <div id="pad"><button id="run" data-k="ShiftLeft" hidden>Гүйх</button>
   <div><button data-k="KeyA" aria-label="Зүүн эргэх"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button><button data-k="KeyD" aria-label="Баруун эргэх"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button></div>
   <div><button data-k="KeyS" aria-label="Тоормос болон ухрах"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button><button data-k="KeyW" aria-label="Хааз"><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M4 18L12 6 20 18" stroke-width="3"/></svg></button></div>
@@ -36,27 +38,28 @@
  <div class="tag">УБ 04:00 &nbsp; / &nbsp; Камерыг чирж эргүүлнэ</div>
  <div><button id="photoBack">Буцах</button><button id="snap" class="primary">Зураг хадгалах</button></div>
 </div>
-<div id="atlas" hidden><div class="tag">Улаанбаатар • Хотын зураг</div><canvas id="bigmap"></canvas><div id="legend"></div><button class="primary" id="closemap">Буцах</button></div>
+<div id="atlas" hidden><div class="tag">Улаанбаатар • Хотын зураг</div><canvas id="bigmap"></canvas><div id="legend"></div><div class="mapActions"><button id="clear">Чиглэл цуцлах</button><button class="primary" id="closemap">Буцах</button></div></div>
 <main id="menu" hidden>
  <section>
- <div class="tag"><i></i> УЛААНБААТАР &nbsp; / &nbsp; −26°C</div>
+ <div class="tag"><i></i> УЛААНБААТАР &nbsp; / &nbsp; 47.917° N</div>
  <h1>УБ <em>04:00</em></h1>
- <h2>СҮҮДРИЙН ХОТ</h2>
+ <h2>ХОТЫН ТӨВ</h2>
  <div id="garage">
  <div class="field">МАШИНАА СОНГО</div>
  <div id="picker"><button id="prev" aria-label="Өмнөх машин">‹</button><div aria-live="polite"><strong id="model"></strong><small id="spec"></small></div><button id="next" aria-label="Дараагийн машин">›</button></div>
  <div aria-label="Машины өнгө" id="paints"></div><div hidden id="dots"><i></i><i></i><i></i></div>
  </div>
  <button id="continue" hidden>Үргэлжлүүлэх</button>
- <button class="primary" id="start">Түүх эхлүүлэх</button>
- <button id="free">Чөлөөт аялал</button>
+ <button class="primary" id="start">Хотод гарах</button>
+ <button id="free">Шөнийн хот · Түүх тоглох</button>
  </section>
- <a href="classic.html">2D хувилбар</a>
+ <aside><span>Энх тайваны өргөн чөлөө</span><small>Улаанбаатар &nbsp; • &nbsp; Монгол</small></aside>
 </main>
 <div id="panel" hidden><section role="dialog" aria-labelledby="heading"><div class="tag" id="speaker"></div><h3 id="heading"></h3><p id="body"></p><div id="buttons"></div></section></div>
-<div id="loading"><h2>УБ <em>04:00</em></h2><p>Хотыг ачаалж байна…</p><a href="classic.html">2D хувилбар</a></div>
+<div id="loading"><h2>УБ <em>04:00</em></h2><p>Хотыг ачаалж байна…</p><a href="night.html?v=5">Шөнийн хот</a> · <a href="classic.html">2D хувилбар</a></div>
+<footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="credits.html" target="_blank" rel="noopener">Эх сурвалж</a></footer>
 <script type="module">
-import('./game.js?v=41').catch(error=>{
+import('./urban.js?v=5').catch(error=>{
  console.error(error);
  document.querySelector('#loading').hidden=false;
  document.querySelector('#loading p').textContent='3D орчныг ачаалж чадсангүй. WebGL 2 дэмждэг браузераар орно уу.';

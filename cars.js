@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {scene, glow, texture, pi} from './city.js?v=4';
+import {scene, glow, texture, pi} from './city.js?v=5';
 const environment=texture(1024,256,g=>{
  const grad=g.createLinearGradient(0,0,0,256);
  grad.addColorStop(0,'#364483');grad.addColorStop(.38,'#918ab7');grad.addColorStop(.53,'#211c38');grad.addColorStop(1,'#171222');g.fillStyle=grad;g.fillRect(0,0,1024,256);

@@ -1,7 +1,7 @@
-import {stride,character,exitPoint,ground,passersBy} from './people.js?v=4';
+import {stride,character,exitPoint,ground,passersBy} from './people.js?v=5';
 import * as T from './three.js';
-import {scene,camera,renderer,draw,resize,glow,pi} from './city.js?v=4';
-import {player,other} from './cars.js?v=4';
+import {scene,camera,renderer,draw,resize,glow,pi} from './city.js?v=5';
+import {player,other} from './cars.js?v=5';
 import {names,stops,cars,stories,endings} from './story.js?v=4';
 import {D,spanX,spanZ,clamp,nearest,delta,speeds,spawn,drive,resetRoad,route} from './drive.js?v=4';
 

@@ -231,7 +231,7 @@ function blueSky(){
  }
 }
 
-for(let i=-1;i<=6;i++)for(let j=-1;j<=4;j++){
+if(!document.body.dataset.real)for(let i=-1;i<=6;i++)for(let j=-1;j<=4;j++){
  begin();block(52,0,52,86,.23,86,0x7888a4);block(52,.23,52,84,.055,84,0x465676);
  const edge=i<0||j<0||i===6||j===4;
  if(i===1&&j===2)station();
@@ -287,14 +287,71 @@ const grain=texture(512,512,(g,w,h)=>{
  g.putImageData(data,0,0)
 });
 grain.colorSpace=T.NoColorSpace;grain.wrapS=grain.wrapT=T.RepeatWrapping;
+export const real=!!document.body.dataset.real;
+export const surface=document.createElement('canvas');
+surface.width=surface.height=real?2048:4;
+export const mapSheet=new T.CanvasTexture(surface);
+mapSheet.flipY=false;mapSheet.anisotropy=8;
+const asphalt=real?new T.TextureLoader().load('asphalt.jpg'):grain;
+asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;
+const dayLight=new T.HemisphereLight(0xfff5e6,0x918d9c,1.34);
+const skyBowl=real?new T.Mesh(new T.SphereGeometry(505,64,32),new T.MeshBasicMaterial({side:T.BackSide,fog:false,depthWrite:false})):null;
+export let climate=0;
+let skies=[];
+export async function setupReal(){
+ scene.add(skyBowl,dayLight);sky.visible=moon.visible=halo.visible=false;
+ skies=await Promise.all(['afternoon.jpg','dawn.jpg'].map(async url=>{
+  const tex=await new T.TextureLoader().loadAsync(url);
+  tex.colorSpace=T.SRGBColorSpace;tex.mapping=T.EquirectangularReflectionMapping;return tex
+ }));
+ weather(0)
+}
+export function weather(state){
+ climate=state;
+ sky.visible=moon.visible=halo.visible=state===2;
+ skyBowl.visible=state!==2;
+ if(state<2){skyBowl.material.map=skies[state];skyBowl.material.needsUpdate=true}
+ skyBowl.rotation.y=.62;
+ scene.environment=skies[state%2];scene.environmentIntensity=[1.25,.86,.32][state];
+ dayLight.intensity=[1.45,.65,0][state];
+ sun.intensity=[2.42,1.64,.6][state];fill.intensity=[.6,.42,.83][state];
+ sun.position.set(-90,50,40);sun.color.set([0xffebbd,0xffbd8a,0x8ebdfe][state]);
+ scene.fog.color.set([0xabc0d3,0xc5a59b,0x3c445e][state]);scene.fog.density=[.0032,.004,.005][state];
+ roadMat.uniforms.mode.value=state;
+ scene.background=scene.fog.color
+}
+export function setMapCenter(x,z){
+ roadMat.uniforms.center.value.set(x,z);mapSheet.needsUpdate=true
+}
+
 const roadMat=new T.ShaderMaterial({
- uniforms:{wet:{value:reflection.texture},grain:{value:grain},size:{value:new T.Vector2()},driver:{value:new V()},brake:{value:1}},
+ uniforms:{sheet:{value:mapSheet},asphalt:{value:asphalt},center:{value:new T.Vector2()},mode:{value:0},wet:{value:reflection.texture},grain:{value:grain},size:{value:new T.Vector2()},driver:{value:new V()},brake:{value:1}},
  vertexShader:`varying vec2 pos;void main(){vec4 v=modelMatrix*vec4(position,1.);pos=v.xz;gl_Position=projectionMatrix*viewMatrix*v;}`,
- fragmentShader:`uniform sampler2D wet,grain;uniform vec2 size;uniform vec3 driver;uniform float brake;
+ fragmentShader:`uniform sampler2D wet,grain,sheet,asphalt;uniform vec2 center;uniform float mode;uniform vec2 size;uniform vec3 driver;uniform float brake;
  varying vec2 pos;
  float stripe(float x,float w){return 1.-smoothstep(w,w+max(.016,fwidth(x)),abs(x));}
  void main(){
-  vec2 d=mod(pos+52.,104.)-52.;
+${real?`  vec2 coords=(pos-center)/420.+.5;
+  vec3 paint=texture2D(sheet,coords).rgb;
+  vec2 uv=gl_FragCoord.xy/size;uv.y=1.-uv.y;
+  vec3 noise=texture2D(grain,pos*.12).rgb;
+  float bump=texture2D(asphalt,pos/6.5).r;
+  float pool=texture2D(asphalt,pos/26.).g;
+  vec2 ripple=vec2(noise.x-.5,noise.g-.5)*vec2(.009,.049)*(.4+pool);
+  vec3 light=texture2D(wet,uv+ripple).rgb*.63+texture2D(wet,uv+ripple*.3).rgb*.37;
+  float paved=1.-smoothstep(.36,.48,paint.r);
+  vec3 lightDir=mode<.5?vec3(1.,1.,1.):mode<1.5?vec3(.87,.77,.82):vec3(.235,.28,.41);
+  vec3 road=paint*paint*lightDir*(.33+1.72*bump+.28*noise.g);
+  float fres=pow(1.-clamp(cameraPosition.y/max(1.,distance(cameraPosition.xz,pos)),0.,1.),1.7);
+  road+=paved*light*fres*(.14+.78*pool)*(mode<.5?.46:.96);
+  vec2 r=pos-driver.xy;
+  vec2 f=vec2(sin(driver.z),-cos(driver.z));
+  float z=dot(r,f),x=abs(dot(r,vec2(-f.y,f.x)));
+  road+=vec3(.28,.33,.4)*smoothstep(1.5,4.,z)*(1.-smoothstep(5.,20.,z))*(1.-smoothstep(.8,2.+max(z,0.)*.27,x))*(mode<.5?.1:.78);
+  road+=vec3(.46,.008,.003)*brake*exp(-abs(z+2.38)*.93-abs(x-.64)*2.3)*(.5+noise.b);
+  road*=.15+.85*smoothstep(.62,1.22,length(vec2(x/1.44,z/2.86)));
+  road=mix(road,mode<.5?vec3(.32,.37,.42):mode<1.5?vec3(.35,.28,.23):vec3(.038,.049,.092),smoothstep(80.,209.,distance(cameraPosition.xz,pos)));
+`:`  vec2 d=mod(pos+52.,104.)-52.;
   vec2 l=abs(d);float a=min(l.x,l.y),b=max(l.x,l.y);
   vec2 uv=gl_FragCoord.xy/size;uv.y=1.-uv.y;
   vec3 noise=texture2D(grain,pos*.104).rgb;
@@ -317,6 +374,7 @@ const roadMat=new T.ShaderMaterial({
   road+=vec3(.68,.005,.003)*brake*exp(-abs(z+2.8)*.77-abs(x-.7)*2.6)*(.5+noise.b);
   road*=.23+.77*smoothstep(.66,1.22,length(vec2(x/1.25,z/2.9)));
   road=mix(road,vec3(.13,.11,.23),smoothstep(67.,270.,distance(cameraPosition.xz,pos)));
+`}
   gl_FragColor=vec4(road,1.);
   #include <colorspace_fragment>
  }`
@@ -336,7 +394,7 @@ export function resize(quality=1){
 }
 export function draw(car,dt){
  const {x,z,a}=car;
- let p=camera.position;
+ let p=camera.position;if(real){road.position.set(p.x,0,p.z);skyBowl.position.copy(p)}
  sky.position.set(p.x,p.y+292,p.z);moon.position.set(p.x+306,p.y+52,p.z-48);halo.position.copy(moon.position);
  snow.position.set(p.x,p.y,p.z);
  for(let i=1;i<pts.length;i+=3){pts[i]-=dt*(1.1+(i%7)*.21);if(pts[i]<-10)pts[i]+=32}
@@ -348,5 +406,5 @@ export function draw(car,dt){
  snow.visible=road.visible=false;
  renderer.setRenderTarget(reflection);renderer.render(scene,mirror);
  for(const tile of chunks)tile.visible=Math.hypot(p.x-tile.position.x-52,p.z-tile.position.z-52)<365;
- snow.visible=road.visible=true;renderer.setRenderTarget(null);renderer.render(scene,camera)
+ snow.visible=!real||climate===2;road.visible=true;renderer.setRenderTarget(null);renderer.render(scene,camera)
 }
